@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="근무급여">
+<title>근무급여</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="month"></h1>
+  <button id="prev" class="round" aria-label="이전 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="next" class="round" aria-label="다음 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="openJobs" class="pill">근무지</button>
+</header>
+<main>
+  <section class="tiles" aria-live="polite">
+    <div class="card"><h2 id="monthLabel"></h2><strong id="monthNet"></strong><p id="monthGross"></p></div>
+    <div class="card"><h2 id="weekLabel"></h2><strong id="weekNet"></strong><p id="weekGross"></p></div>
+  </section>
+  <section class="card calendar" id="calendar" aria-label="달력"></section>
+  <p class="note">달력은 세전 금액이고, 주 합계에는 주휴수당이 들어 있어요.</p>
+  <section id="day"></section>
+  <section id="week"></section>
+  <section id="breakdown"></section>
+</main>
+<div class="bar"><button id="add" class="primary">근무 추가</button></div>
+
+<dialog id="jobsDialog" aria-labelledby="jobsTitle">
+  <div class="sheet-head"><span></span><h2 id="jobsTitle" tabindex="-1" autofocus>근무지</h2><button type="button" class="link close strong">완료</button></div>
+  <ul class="group" id="jobList"></ul>
+  <button id="addJob" class="group link">근무지 추가</button>
+</dialog>
+
+<dialog id="shiftDialog" aria-labelledby="shiftTitle">
+  <form id="shiftForm" novalidate>
+    <div class="sheet-head"><button type="button" class="link close">취소</button><h2 id="shiftTitle" tabindex="-1" autofocus></h2><button class="link strong">저장</button></div>
+    <p class="error" id="shiftError" role="alert"></p>
+    <fieldset class="chips" id="jobChips"></fieldset>
+    <div class="group">
+      <label>날짜 <input type="date" name="date"></label>
+      <label>출근 <input type="time" name="start"></label>
+      <label>퇴근 <input type="time" name="end"></label>
+    </div>
+    <div class="group">
+      <label>휴게시간(분) <input type="number" name="breakMin" inputmode="numeric" min="0"></label>
+      <label id="nightBreak">그중 밤 10시~아침 6시(분) <input type="number" name="nightBreakMin" inputmode="numeric" min="0"></label>
+      <label>시급(원) <input type="number" name="wage" inputmode="numeric" min="1"></label>
+      <label>휴일근무 <input type="checkbox" class="switch" name="holiday"></label>
+    </div>
+    <p class="note">주휴일이나 공휴일에 일했다면 휴일근무를 켜세요.</p>
+    <button type="button" id="removeShift" class="group danger">근무 삭제</button>
+  </form>
+</dialog>
+
+<dialog id="jobDialog" aria-labelledby="jobTitle">
+  <form id="jobForm" novalidate>
+    <div class="sheet-head"><button type="button" class="link close">취소</button><h2 id="jobTitle" tabindex="-1" autofocus></h2><button class="link strong">저장</button></div>
+    <p class="error" id="jobError" role="alert"></p>
+    <div class="group">
+      <label>이름 <input name="name" maxlength="20" placeholder="예: 카페" autocomplete="off"></label>
+      <label>시급(원) <input type="number" name="wage" inputmode="numeric" min="1" placeholder="0"></label>
+    </div>
+    <p class="note">한 주에 15시간 이상 일하면 주휴수당이 자동으로 붙어요. 시급을 바꿔도 이미 기록한 근무는 그대로예요.</p>
+    <button type="button" id="removeJob" class="group danger">근무지 삭제</button>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
