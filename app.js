@@ -20,8 +20,17 @@ function compact(n) {
   return (man < 100 ? Math.floor(man * 10) / 10 : Math.floor(man)) + '만'
 }
 
-let state = migrate(JSON.parse(localStorage.getItem(KEY)))
-let selected = today()
+let state
+try {
+  state = migrate(JSON.parse(localStorage.getItem(KEY)))
+  calculate(state)
+} catch (error) {
+  // 빈 상태로 시작하면 다음 저장 때 기존 기록을 덮어쓰므로 여기서 멈춘다.
+  document.body.innerHTML = '<p class="fatal" role="alert">저장된 기록을 읽지 못했어요.<br>기록을 지키기 위해 화면을 멈췄습니다. 앱을 지우지 말고, 완전히 닫았다가 다시 열어 주세요.</p>'
+  throw error
+}
+let currentDay = today()
+let selected = currentDay
 let month = selected.slice(0, 7)
 let detail = 'month'
 let editingShift = null
@@ -123,6 +132,15 @@ function openDetail(name) {
   $('detailDialog').showModal()
 }
 
+// 앱을 켜 둔 채 날이 바뀌면, 오늘을 보고 있던 경우에만 새 오늘로 옮긴다.
+function syncToday() {
+  if (currentDay === today()) return
+  const wasToday = selected === currentDay
+  currentDay = today()
+  if (wasToday) select(currentDay)
+  else render()
+}
+
 function toggleNightBreak() {
   const { start, end } = $('shiftForm').elements
   $('nightBreak').hidden = !(start.value && end.value && rawMinutes({ start: start.value, end: end.value }).night)
@@ -170,7 +188,10 @@ $('next').onclick = () => moveMonth(1)
 $('openMonth').onclick = () => openDetail('month')
 $('openWeek').onclick = () => openDetail('week')
 $('openJobs').onclick = () => $('jobsDialog').showModal()
-$('add').onclick = () => state.jobs.length ? openShift(null) : openJob(null)
+$('add').onclick = () => {
+  syncToday()
+  state.jobs.length ? openShift(null) : openJob(null)
+}
 $('addJob').onclick = () => openJob(null)
 $('calendar').onclick = e => {
   const cell = e.target.closest('[data-date]')
@@ -198,7 +219,7 @@ $('shiftForm').oninput = toggleNightBreak
 $('shiftForm').onsubmit = e => {
   e.preventDefault()
   const s = readShift()
-  $('shiftError').textContent = shiftError(s)
+  $('shiftError').textContent = shiftError(s, state.shifts)
   if ($('shiftError').textContent) return
   if (!save({ ...state, shifts: [...state.shifts.filter(x => x.id !== s.id), s] })) return
   select(s.date)
@@ -233,6 +254,7 @@ $('removeJob').onclick = () => {
 for (const b of document.querySelectorAll('.close')) b.onclick = () => b.closest('dialog').close()
 // iOS Safari는 viewport의 확대 금지를 무시하므로 두 손가락 제스처도 막는다.
 document.addEventListener('gesturestart', e => e.preventDefault())
+document.addEventListener('visibilitychange', syncToday)
 
 render()
 if (!state.jobs.length) openJob(null)

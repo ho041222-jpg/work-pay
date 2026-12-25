@@ -34,6 +34,15 @@ test('잘못된 입력을 거른다', () => {
   assert.ok(shiftError(shift('', '09:00', '18:00')))
 })
 
+test('시간이 겹치는 근무를 막는다', () => {
+  const night = shift(days[0], '20:00', '07:00')
+  assert.ok(shiftError({ ...night, id: 'new' }, [night]))
+  assert.ok(shiftError(shift(days[1], '06:59', '09:00', { jobId: 'b' }), [night]))
+  assert.equal(shiftError(shift(days[1], '07:00', '09:00'), [night]), '')
+  assert.equal(shiftError(shift(days[0], '09:00', '20:00'), [night]), '')
+  assert.equal(shiftError({ ...night, end: '06:00' }, [night]), '')
+})
+
 test('하루 8시간 초과분에 연장수당 50%를 더한다', () => {
   const r = pay([shift(days[0], '09:00', '19:00')])
   assert.equal(r.base, 100000)

@@ -111,3 +111,4 @@ input::placeholder { color: var(--muted); opacity: .6; }
 .chips label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .error { color: var(--danger); font-size: 15px; padding: 0 16px 12px; }
 .error:empty { display: none; }
+.fatal { padding: 30vh 16px; text-align: center; }

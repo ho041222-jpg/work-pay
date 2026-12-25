@@ -22,7 +22,12 @@ export function shiftMinutes(s) {
   return { worked: total - s.breakMin, night: night - s.nightBreakMin }
 }
 
-export function shiftError(s) {
+function overlaps(a, b) {
+  const start = s => Date.parse(s.date) / 60000 + toMin(s.start)
+  return start(a) < start(b) + rawMinutes(b).total && start(b) < start(a) + rawMinutes(a).total
+}
+
+export function shiftError(s, shifts = []) {
   if (!s.date || !s.start || !s.end) return '날짜와 시간을 입력해 주세요.'
   if (!(s.wage > 0)) return '시급을 입력해 주세요.'
   if (!(s.breakMin >= 0 && s.nightBreakMin >= 0)) return '휴게시간은 0분 이상이어야 합니다.'
@@ -31,6 +36,8 @@ export function shiftError(s) {
   if (s.breakMin >= total) return '휴게시간이 근무시간보다 깁니다.'
   if (s.nightBreakMin > Math.min(night, s.breakMin)) return '야간 휴게시간이 너무 깁니다.'
   if (s.breakMin - s.nightBreakMin > total - night) return '야간에 쉰 시간을 야간 휴게시간에 입력해 주세요.'
+  const other = shifts.find(x => x.id !== s.id && overlaps(x, s))
+  if (other) return `이미 기록한 근무(${Number(other.date.slice(5, 7))}월 ${Number(other.date.slice(8))}일 ${other.start}–${other.end})와 시간이 겹칩니다.`
   return ''
 }
 
