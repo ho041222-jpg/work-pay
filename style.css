@@ -28,10 +28,11 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin-right: au
 
 .card { background: var(--card); border-radius: 20px; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.tiles .card { padding: 14px 16px; min-width: 0; }
-.tiles h2 { font-size: 13px; font-weight: 600; color: var(--muted); }
+.tiles .card { padding: 14px 16px; min-width: 0; text-align: left; }
+.tiles span { display: block; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tiles span:first-child { font-weight: 600; }
+.tiles span:first-child::after { content: ' ›'; color: var(--tint); }
 .tiles strong { display: block; font-size: 24px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 4px 0 2px; white-space: nowrap; }
-.tiles p { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .calendar { display: grid; grid-template-columns: repeat(7, 1fr) 1.15fr; margin-top: 12px; padding: 12px 6px 8px; text-align: center; }
 .dow { font-size: 12px; font-weight: 600; color: var(--muted); padding-bottom: 6px; }
@@ -49,7 +50,6 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin-right: au
 .title b { white-space: nowrap; }
 .note { font-size: 13px; color: var(--muted); margin: 8px 16px 0; }
 .group { display: block; width: 100%; background: var(--card); border-radius: 14px; list-style: none; padding: 0; overflow: hidden; }
-#week .group { margin-top: 12px; }
 dialog .group { background: var(--group); }
 .line { width: 100%; min-height: 48px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; text-align: left; font-variant-numeric: tabular-nums; }
 .line:focus-visible, .date:focus-visible { outline-offset: -3px; }

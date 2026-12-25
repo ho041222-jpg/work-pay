@@ -23,6 +23,7 @@ function compact(n) {
 let state = migrate(JSON.parse(localStorage.getItem(KEY)))
 let selected = today()
 let month = selected.slice(0, 7)
+let detail = 'month'
 let editingShift = null
 let editingJob = null
 
@@ -67,22 +68,16 @@ function dayHtml(calc) {
   return `<div class="title"><h2>${korean(selected)} ${weekday(selected)}요일</h2>${rows.length ? `<b>${won(sumTotals(rows))}</b>` : ''}</div><ul class="group">${items}</ul>`
 }
 
-// 주 합계는 위쪽 카드에 있으므로 여기에는 주휴수당 스위치만 둔다.
-function weekHtml(calc, week) {
-  const items = calc.weekly.filter(w => w.week === week).map(w =>
-    `<li><label class="line">${dot(w.job)}<span>이 주 주휴수당 ${won(w.amount)}<small>${esc(w.job.name)} · 결근한 주는 끄세요</small></span>
-      <input type="checkbox" class="switch" data-absent="${absentKey(w.job.id, week)}" ${w.absent ? '' : 'checked'}></label></li>`)
-  return items.length ? `<ul class="group">${items.join('')}</ul>` : ''
-}
-
-function monthHtml(t) {
-  if (!t.gross) return ''
+function detailHtml(t, weekly) {
   const jobs = t.byJob.length > 1 ? t.byJob.filter(j => j.gross).map(j =>
     `<li class="line">${dot(j.job)}<span>${esc(j.job.name)}<small>${hours(j.worked)}</small></span><b>${won(j.gross)}</b></li>`).join('') : ''
+  const switches = weekly.map(w =>
+    `<li><label class="line">${dot(w.job)}<span>주휴수당 ${won(w.amount)}<small>${esc(w.job.name)} · 결근한 주는 끄세요</small></span>
+      <input type="checkbox" class="switch" data-absent="${absentKey(w.job.id, w.week)}" ${w.absent ? '' : 'checked'}></label></li>`).join('')
   const parts = [['기본급', t.base], ['주휴수당', t.weekly], ['연장수당', t.overtime], ['야간수당', t.night], ['휴일수당', t.holiday]]
     .filter(([, n]) => n).map(([name, n]) => line(name, n)).join('')
-  return `<div class="title"><h2>${Number(month.slice(5))}월 내역</h2><b>${hours(t.worked)}</b></div>
-    ${jobs && `<ul class="group">${jobs}</ul><br>`}
+  return `<ul class="group"><li class="line"><span>일한 시간</span><b>${hours(t.worked)}</b></li></ul>
+    <ul class="group">${jobs}</ul><ul class="group">${switches}</ul>
     <ul class="group">${parts}${line('세전 합계', t.gross, 'total')}${line('소득세 3%', -t.incomeTax)}${line('지방소득세 0.3%', -t.localTax)}${line('실수령액', t.net, 'total')}</ul>`
 }
 
@@ -95,13 +90,14 @@ function render() {
   $('monthLabel').textContent = `${Number(month.slice(5))}월 실수령`
   $('monthNet').textContent = won(m.net)
   $('monthGross').textContent = `세전 ${won(m.gross)}`
-  $('weekLabel').textContent = `${week === weekKey(today()) ? '이번 주' : `${short(week)}–${short(addDays(week, 6))}`} 실수령`
+  const weekName = week === weekKey(today()) ? '이번 주' : `${short(week)}–${short(addDays(week, 6))}`
+  $('weekLabel').textContent = `${weekName} 실수령`
   $('weekNet').textContent = won(w.net)
   $('weekGross').textContent = `세전 ${won(w.gross)}`
   $('calendar').innerHTML = calendarHtml(calc)
   $('day').innerHTML = dayHtml(calc)
-  $('week').innerHTML = weekHtml(calc, week)
-  $('breakdown').innerHTML = monthHtml(m)
+  $('detailTitle').textContent = `${detail === 'week' ? weekName : `${Number(month.slice(5))}월`} 내역`
+  $('detail').innerHTML = detail === 'week' ? detailHtml(w, calc.weekly.filter(x => x.week === week)) : detailHtml(m, [])
   $('jobList').innerHTML = state.jobs.map(j =>
     `<li><button class="line" data-job="${j.id}">${dot(j)}<span>${esc(j.name)}<small>시급 ${won(j.wage)}</small></span></button></li>`).join('')
 }
@@ -116,6 +112,12 @@ function moveMonth(n) {
   const [y, m] = month.split('-').map(Number)
   const first = new Date(Date.UTC(y, m - 1 + n)).toISOString().slice(0, 10)
   select(today().startsWith(first.slice(0, 7)) ? today() : first)
+}
+
+function openDetail(name) {
+  detail = name
+  render()
+  $('detailDialog').showModal()
 }
 
 function toggleNightBreak() {
@@ -162,6 +164,8 @@ function openJob(id) {
 
 $('prev').onclick = () => moveMonth(-1)
 $('next').onclick = () => moveMonth(1)
+$('openMonth').onclick = () => openDetail('month')
+$('openWeek').onclick = () => openDetail('week')
 $('openJobs').onclick = () => $('jobsDialog').showModal()
 $('add').onclick = () => state.jobs.length ? openShift(null) : openJob(null)
 $('addJob').onclick = () => openJob(null)
@@ -179,7 +183,7 @@ $('jobList').onclick = e => {
   const row = e.target.closest('[data-job]')
   if (row) openJob(row.dataset.job)
 }
-$('week').onchange = e => {
+$('detail').onchange = e => {
   const { absent } = e.target.dataset
   const others = state.absent.filter(k => k !== absent)
   if (!save({ ...state, absent: e.target.checked ? others : [...others, absent] })) render()

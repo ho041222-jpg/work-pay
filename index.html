@@ -21,16 +21,19 @@
 </header>
 <main>
   <section class="tiles" aria-live="polite">
-    <div class="card"><h2 id="monthLabel"></h2><strong id="monthNet"></strong><p id="monthGross"></p></div>
-    <div class="card"><h2 id="weekLabel"></h2><strong id="weekNet"></strong><p id="weekGross"></p></div>
+    <button class="card" id="openMonth" aria-haspopup="dialog"><span id="monthLabel"></span><strong id="monthNet"></strong><span id="monthGross"></span></button>
+    <button class="card" id="openWeek" aria-haspopup="dialog"><span id="weekLabel"></span><strong id="weekNet"></strong><span id="weekGross"></span></button>
   </section>
   <section class="card calendar" id="calendar" aria-label="달력"></section>
   <p class="note">달력은 세전 금액이고, 주 합계에는 주휴수당이 들어 있어요.</p>
   <section id="day"></section>
-  <section id="week"></section>
-  <section id="breakdown"></section>
 </main>
 <div class="bar"><button id="add" class="primary">근무 추가</button></div>
+
+<dialog id="detailDialog" aria-labelledby="detailTitle">
+  <div class="sheet-head"><span></span><h2 id="detailTitle" tabindex="-1" autofocus></h2><button type="button" class="link close strong">완료</button></div>
+  <div id="detail"></div>
+</dialog>
 
 <dialog id="jobsDialog" aria-labelledby="jobsTitle">
   <div class="sheet-head"><span></span><h2 id="jobsTitle" tabindex="-1" autofocus>근무지</h2><button type="button" class="link close strong">완료</button></div>
