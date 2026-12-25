@@ -47,10 +47,12 @@ function calendarHtml(calc) {
   for (let week = first; week.slice(0, 7) <= month; week = addDays(week, 7)) {
     for (let i = 0; i < 7; i++) {
       const date = addDays(week, i)
-      const amount = sumTotals(calc.rows.filter(r => r.shift.date === date))
+      const rows = calc.rows.filter(r => r.shift.date === date)
+      const amount = sumTotals(rows)
+      const color = new Set(rows.map(r => r.job.id)).size === 1 ? `c${rows[0].job.color}` : ''
       const cls = `date${date.startsWith(month) ? '' : ' out'}${date === today() ? ' today' : ''}`
       cells.push(`<button class="${cls}" data-date="${date}" aria-pressed="${date === selected}" aria-label="${korean(date)} ${weekday(date)}요일${amount ? `, ${won(amount)}` : ''}">
-        <span>${Number(date.slice(8))}</span><small>${amount ? compact(amount) : ''}</small></button>`)
+        <span>${Number(date.slice(8))}</span>${amount ? `<small class="${color}">${compact(amount)}</small>` : ''}</button>`)
     }
     const { gross } = totals(calc, d => weekKey(d) === week)
     cells.push(`<div class="sum" aria-label="주 합계 ${won(gross)}">${gross ? compact(gross) : ''}</div>`)
@@ -62,8 +64,9 @@ function dayHtml(calc) {
   const rows = calc.rows.filter(r => r.shift.date === selected).sort((a, b) => a.shift.start.localeCompare(b.shift.start))
   const items = rows.map(r => {
     const s = r.shift
-    const tags = [`${s.start}–${s.end}`, hours(r.worked), r.overtime && '연장', r.night && '야간', s.holiday && '휴일'].filter(Boolean).join(' · ')
-    return `<li><button class="line" data-shift="${s.id}">${dot(r.job)}<span>${esc(r.job.name)}<small>${tags}</small></span><b>${won(r.total)}</b></button></li>`
+    const tags = [r.overtime && '연장', r.night && '야간', s.holiday && '휴일']
+      .filter(Boolean).map(name => `<em class="tag">${name}</em>`).join('')
+    return `<li><button class="line" data-shift="${s.id}">${dot(r.job)}<span>${esc(r.job.name)}${tags}<small>${s.start}–${s.end} · ${hours(r.worked)}</small></span><b>${won(r.total)}</b></button></li>`
   }).join('') || '<li class="line empty">이날은 기록이 없어요</li>'
   return `<div class="title"><h2>${korean(selected)} ${weekday(selected)}요일</h2>${rows.length ? `<b>${won(sumTotals(rows))}</b>` : ''}</div><ul class="group">${items}</ul>`
 }
@@ -76,9 +79,9 @@ function detailHtml(t, weekly) {
       <input type="checkbox" class="switch" data-absent="${absentKey(w.job.id, w.week)}" ${w.absent ? '' : 'checked'}></label></li>`).join('')
   const parts = [['기본급', t.base], ['주휴수당', t.weekly], ['연장수당', t.overtime], ['야간수당', t.night], ['휴일수당', t.holiday]]
     .filter(([, n]) => n).map(([name, n]) => line(name, n)).join('')
-  return `<ul class="group"><li class="line"><span>일한 시간</span><b>${hours(t.worked)}</b></li></ul>
+  return `<div class="net"><span>실수령액</span><strong>${won(t.net)}</strong><span>${hours(t.worked)} 근무</span></div>
     <ul class="group">${jobs}</ul><ul class="group">${switches}</ul>
-    <ul class="group">${parts}${line('세전 합계', t.gross, 'total')}${line('소득세 3%', -t.incomeTax)}${line('지방소득세 0.3%', -t.localTax)}${line('실수령액', t.net, 'total')}</ul>`
+    <ul class="group">${parts}${line('세전 합계', t.gross, 'total')}${line('소득세 3%', -t.incomeTax)}${line('지방소득세 0.3%', -t.localTax)}</ul>`
 }
 
 function render() {
