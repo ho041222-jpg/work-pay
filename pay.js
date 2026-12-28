@@ -2,6 +2,8 @@ const DAY_LIMIT = 8 * 60
 const WEEK_LIMIT = 40 * 60
 const WEEKLY_PAY_MIN = 15 * 60
 const DAY_MS = 86400000
+// 세율이 아니라 실제 입금액에 맞춘 값이다. 입금액과 달라지면 고친다.
+const DEDUCTION_RATE = 0.01
 // 22:00~06:00을 근무 시작일 0시부터 센 분 단위 구간 (자정을 넘는 근무 포함)
 const NIGHT = [[0, 360], [1320, 1800], [2760, 2880]]
 
@@ -92,11 +94,10 @@ export function totals({ jobs, rows, weekly }, inPeriod) {
       weekly: Math.round(sum(weekly.filter(w => w.job === job && !w.absent && inPeriod(w.date)), w => w.amount)),
     }
     const gross = sum(Object.values(parts), n => n)
-    const incomeTax = Math.floor(gross * 3 / 1000) * 10
-    const localTax = Math.floor(incomeTax / 100) * 10
-    return { job, worked: sum(own, r => r.worked), ...parts, gross, incomeTax, localTax, net: gross - incomeTax - localTax }
+    const deduction = Math.round(gross * DEDUCTION_RATE)
+    return { job, worked: sum(own, r => r.worked), ...parts, gross, deduction, net: gross - deduction }
   })
-  const names = ['worked', 'base', 'overtime', 'night', 'holiday', 'weekly', 'gross', 'incomeTax', 'localTax', 'net']
+  const names = ['worked', 'base', 'overtime', 'night', 'holiday', 'weekly', 'gross', 'deduction', 'net']
   return { ...Object.fromEntries(names.map(n => [n, sum(byJob, j => j[n])])), byJob }
 }
 

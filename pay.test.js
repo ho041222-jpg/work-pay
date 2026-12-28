@@ -97,9 +97,9 @@ test('시급이 바뀌어도 지난 근무는 기록된 시급으로 계산한�
   assert.equal(pay([shift(days[0], '09:00', '10:00', { wage: 9000 })]).base, 9000)
 })
 
-test('소득세 3%와 지방소득세 0.3%를 10원 미만 버림으로 공제한다', () => {
-  const r = pay([shift(days[0], '09:00', '10:00', { wage: 12345 })])
-  assert.deepEqual([r.gross, r.incomeTax, r.localTax, r.net], [12345, 370, 30, 11945])
+test('세전의 1%를 원 단위로 반올림해 공제한다', () => {
+  const r = pay([shift(days[0], '09:00', '10:00', { wage: 12350 })])
+  assert.deepEqual([r.gross, r.deduction, r.net], [12350, 124, 12226])
 })
 
 test('주 수익은 월을 걸쳐도 월~일 전체와 주휴수당을 합친다', () => {
@@ -115,8 +115,8 @@ test('연장과 주휴는 근무지별로 따로 계산하고 공제도 근무�
   assert.equal(r.overtime, 0)
   assert.equal(r.weekly, 0)
   assert.deepEqual(r.byJob.map(j => [j.job.id, j.gross]), [['a', 60000], ['b', 74070]])
-  assert.equal(r.incomeTax, 1800 + 2220)
-  assert.equal(r.net, r.gross - r.incomeTax - r.localTax)
+  assert.equal(r.deduction, 600 + 741)
+  assert.equal(r.net, r.gross - r.deduction)
 })
 
 test('근무지가 하나뿐이던 예전 기록을 잃지 않고 옮긴다', () => {

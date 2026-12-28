@@ -90,7 +90,7 @@ function detailHtml(t, weekly) {
     .filter(([, n]) => n).map(([name, n]) => line(name, n)).join('')
   return `<div class="net"><span>실수령액</span><strong>${won(t.net)}</strong><span>${hours(t.worked)} 근무</span></div>
     <ul class="group">${jobs}</ul><ul class="group">${switches}</ul>
-    <ul class="group">${parts}${line('세전 합계', t.gross, 'total')}${line('소득세 3%', -t.incomeTax)}${line('지방소득세 0.3%', -t.localTax)}</ul>`
+    <ul class="group">${parts}${line('세전 합계', t.gross, 'total')}${line('공제 1%', -t.deduction)}</ul>`
 }
 
 function render() {
