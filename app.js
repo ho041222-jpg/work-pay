@@ -11,6 +11,7 @@ const korean = date => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}�
 const weekday = date => '일월화수목금토'[new Date(date).getUTCDay()]
 const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
 const sumTotals = rows => rows.reduce((n, r) => n + r.total, 0)
+const sumAmounts = weekly => weekly.reduce((n, w) => n + w.amount, 0)
 const dot = job => `<i class="dot c${job.color}"></i>`
 
 // 달력 칸에 들어가는 짧은 금액: 8.8만, 128만
@@ -50,6 +51,8 @@ function save(next) {
 
 const line = (name, amount, cls = '') => `<li class="line ${cls}"><span>${name}</span><b>${won(amount)}</b></li>`
 
+const weeklyOn = (calc, date) => calc.weekly.filter(w => w.date === date && !w.absent)
+
 function calendarHtml(calc) {
   const first = weekKey(`${month}-01`)
   const cells = []
@@ -57,8 +60,10 @@ function calendarHtml(calc) {
     for (let i = 0; i < 7; i++) {
       const date = addDays(week, i)
       const rows = calc.rows.filter(r => r.shift.date === date)
-      const amount = sumTotals(rows)
-      const color = new Set(rows.map(r => r.job.id)).size === 1 ? `c${rows[0].job.color}` : ''
+      const weekly = weeklyOn(calc, date)
+      const amount = sumTotals(rows) + sumAmounts(weekly)
+      const jobs = new Set([...rows, ...weekly].map(r => r.job))
+      const color = jobs.size === 1 ? `c${[...jobs][0].color}` : ''
       const cls = `date${date.startsWith(month) ? '' : ' out'}${date === today() ? ' today' : ''}`
       cells.push(`<button class="${cls}" data-date="${date}" aria-pressed="${date === selected}" aria-label="${korean(date)} ${weekday(date)}요일${amount ? `, ${won(amount)}` : ''}">
         <span>${Number(date.slice(8))}</span>${amount ? `<small class="${color}">${compact(amount)}</small>` : ''}</button>`)
@@ -76,8 +81,12 @@ function dayHtml(calc) {
     const tags = [r.overtime && '연장', r.night && '야간', s.holiday && '휴일']
       .filter(Boolean).map(name => `<em class="tag">${name}</em>`).join('')
     return `<li><button class="line" data-shift="${s.id}">${dot(r.job)}<span>${esc(r.job.name)}${tags}<small>${s.start}–${s.end} · ${hours(r.worked)}</small></span><b>${won(r.total)}</b></button></li>`
-  }).join('') || '<li class="line empty">이날은 기록이 없어요</li>'
-  return `<div class="title"><h2>${korean(selected)} ${weekday(selected)}요일</h2>${rows.length ? `<b>${won(sumTotals(rows))}</b>` : ''}</div><ul class="group">${items}</ul>`
+  }).join('')
+  const weekly = weeklyOn(calc, selected)
+  const weeklyItems = weekly.map(w => `<li class="line">${dot(w.job)}<span>주휴수당<small>${esc(w.job.name)}</small></span><b>${won(w.amount)}</b></li>`).join('')
+  const list = items + weeklyItems || '<li class="line empty">이날은 기록이 없어요</li>'
+  const amount = sumTotals(rows) + sumAmounts(weekly)
+  return `<div class="title"><h2>${korean(selected)} ${weekday(selected)}요일</h2>${amount ? `<b>${won(amount)}</b>` : ''}</div><ul class="group">${list}</ul>`
 }
 
 function detailHtml(t, weekly) {
